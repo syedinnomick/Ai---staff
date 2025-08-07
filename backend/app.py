@@ -1,7 +1,7 @@
 from flask import Flask, jsonify
 from config.db import db
 from sqlalchemy import text
-from services.scheduler import generate_schedule
+from services.scheduler import generate_schedule, last_generated_schedule
 from models import Staff, Shift
 
 app = Flask(__name__)
@@ -21,10 +21,11 @@ def home():
 @app.route('/generate-schedule', methods=['GET'])
 def schedule():
     try:
-        # Clear existing shifts (optional for testing)
+        # Clear existing shifts
         Shift.query.delete()
         db.session.commit()
 
+        # Get staff list from DB
         staff_objs = Staff.query.all()
         staff_lookup = {s.name: s.id for s in staff_objs}
         staff_list = list(staff_lookup.keys())
@@ -32,23 +33,31 @@ def schedule():
         shift_types = ['Day', 'Night']
         days = 3
 
+        # Generate schedule
         result = generate_schedule(staff_list, shift_types, days)
 
-        # Save result into DB
+        # Save generated schedule to DB
         for item in result:
             shift = Shift(
                 day=item['day'],
-                shift_type=item['shift'],
+                shift_type=item['shift'],            # ✅ FIXED FIELD NAME
                 staff_id=staff_lookup[item['staff']]
             )
             db.session.add(shift)
 
         db.session.commit()
 
-        return jsonify(result), 200
+        return jsonify({"message": "Schedule generated and saved successfully ✅"})
 
     except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        return jsonify({"error": str(e)}), 500
 
-if __name__ == '__main__':
-    app.run(debug=True)
+
+@app.route('/view-schedule', methods=['GET'])
+def view_schedule():
+    if not last_generated_schedule:
+        return jsonify({"message": "No schedule has been generated yet."})
+    return jsonify(last_generated_schedule)
+
+if __name__ == "__main__":
+    app.run(debug=True, host="127.0.0.1", port=5000)
