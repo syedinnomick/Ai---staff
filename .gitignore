@@ -1,0 +1,21 @@
+# Python virtual environments
+venv/
+backend/venv/
+
+# Python cache files
+__pycache__/
+*.pyc
+*.pyo
+
+# Mac OS Finder files
+.DS_Store
+
+# VS Code settings
+.vscode/
+
+# Flask/Migrations
+migrations/
+backend/migrations/versions/__pycache__/
+
+# Environment variables
+.env
